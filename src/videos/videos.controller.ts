@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, ForbiddenException, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { VideosService } from "./services/videos.service";
 import { RequestPresignedUrlDto } from "./dtos/request-presigned-url.dto";
 import { UserRole } from "../common/userRole.enum";
@@ -48,7 +48,7 @@ export class VideosController {
     @UseGuards(AuthGuard)
     @Roles(UserRole.STUDENT, UserRole.ASSESSOR, UserRole.VERIFIER, UserRole.ADMIN)
     @Get(':id/playback')
-    public async getPlaybackUrl(@Param('id') videoId: string, @Req() req: any) {
+    public async getPlaybackUrl(@Param('id', new ParseUUIDPipe()) videoId: string, @Req() req: any) {
         return this.videosService.getPlaybackUrl(
             videoId,
             req.user.id,
@@ -79,17 +79,20 @@ export class VideosController {
 
 
     @Get('student/:studentId/videos')
+    @Roles(UserRole.ASSESSOR, UserRole.VERIFIER, UserRole.ADMIN)
     public async getStudentVideos(@Param('studentId') studentId: string, @Query() query: QueryVideosDto, @Req() req: any) {
-        return this.videosService.getVideos(
-            studentId,
-            query
-        );
+        const isStaff = [UserRole.ADMIN, UserRole.VERIFIER, UserRole.ASSESSOR].includes(req.user.role as UserRole);
+        if(!isStaff && req.user.sub !== studentId) {
+            throw new ForbiddenException('غير مسموح لك بعرض فيديوهات هذا الطالب');
+        }
+        return this.videosService.getVideos(studentId, query);
     }
 
 
 
     @Delete(':id')
-    public async deleteVideo(@Param('id') videoId: string, @Req() req:any ) {
+    @Roles(UserRole.ASSESSOR, UserRole.VERIFIER, UserRole.ADMIN)
+    public async deleteVideo(@Param('id', new ParseUUIDPipe()) videoId: string, @Req() req:any ) {
         return this.videosService.removeVideo(
             videoId,
             req.user.id,

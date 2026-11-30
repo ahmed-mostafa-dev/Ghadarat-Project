@@ -49,13 +49,23 @@ export class AuthGuard implements CanActivate {
 //     throw new UnauthorizedException('التوكن غير صالح');
 //   }
 // }
+/* the best */
+    // private async validateToken(token: string): Promise<any>{
+    //     try{
+    //        const payload = await this.jwtService.verifyAsync(token,
+    //         {
+    //             secret: process.env.JWT_SECRET
+    //         }
+    //        )
+    //        return payload;
+    //     }catch(error){
+    //          throw new UnauthorizedException('التوكن غير صالح');
+    //     }
+    // }
+
     private async validateToken(token: string): Promise<any>{
         try{
-           const payload = await this.jwtService.verifyAsync(token,
-            {
-                secret: process.env.JWT_SECRET
-            }
-           )
+           const payload = await this.jwtService.verifyAsync(token)
            return payload;
         }catch(error){
              throw new UnauthorizedException('التوكن غير صالح');

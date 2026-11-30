@@ -92,21 +92,19 @@ export class VideosService {
 
     // Get playback URL endpoint
     public async getPlaybackUrl(videoId: string, requesterId: string, requesterRole: UserRole): Promise<{ playbackUrl: string; video: Video }> {
-    const video = await this.findVideoOrFail(videoId);
+      const video = await this.findVideoOrFail(videoId);
 
-    if (video.studentId !== requesterId &&
-        ![UserRole.ADMIN, UserRole.VERIFIER, UserRole.ASSESSOR].includes(requesterRole)
-        ) {
-      throw new ForbiddenException(
-        'غير مسموح لك بمشاهدة هذا الفيديو',
-      );
-    }
-
-    const playbackUrl = await this.r2StorageService.generatePlaybackUrl(
+      if (video.studentId !== requesterId && ![UserRole.ADMIN, UserRole.VERIFIER, UserRole.ASSESSOR].includes(requesterRole)) {
+      throw new ForbiddenException('غير مسموح لك بمشاهدة هذا الفيديو');
+      }
+      if (video.status !== VideoStatus.READY) {
+      throw new BadRequestException('الفيديو غير جاهز للعرض');
+      }
+      const playbackUrl = await this.r2StorageService.generatePlaybackUrl(
       video.fileKey,
-    );
+      );
 
-    return { playbackUrl, video };
+      return { playbackUrl, video };
     }
 
     // Remove video endpoint
@@ -122,8 +120,7 @@ export class VideosService {
 
     try {
       await this.r2StorageService.deleteVideo(fileKey);
-    } catch (error) {
-      this.logger.warn(
+    } catch (error) { this.logger.warn(
         `تم حذف سجل الفيديو ${videoId} ولكن تعذر حذف الملف ${fileKey} من R2`,
         error instanceof Error ? error.stack : undefined,
       );

@@ -59,46 +59,70 @@ export class UsersService {
      * @param dto update user dto
      * @returns updated user
      */
-    public async updateUser(id: string, dto: UpdateUserDto,
-        requester: JWTUserPayload
-    ) {
-    const { username, password, name, role } = dto;
-    const user = await this.userRepository.findOne({ where: { id } });
-    if (!user) throw new NotFoundException(`User id ${id} is not found`);
+    public async updateUser( id: string, dto: UpdateUserDto, requester: JWTUserPayload) {
+  const { username, password, name, role } = dto;
 
-        const isSelf = requester.sub === id;
-        const isAdmin = requester.role === UserRole.ADMIN || requester.role === UserRole.VERIFIER; 
+  const user = await this.userRepository.findOne({where: { id }});
 
-        if (!isSelf && !isAdmin) {
-            throw new ForbiddenException('غير مسموح بتعديل بيانات هذا المستخدم');
-        }
+  if (!user) {
+    throw new NotFoundException(`User id ${id} is not found`);
+  }
 
+  const isSelf = requester.sub === id;
 
-    if(role !== undefined) {
-        if(!UsersService.STAFF.includes(role)) {
-            throw new ForbiddenException('لا يمكنك تغيير الدور');
-        }
-        user.role = role;
-    }
-    if (username) {
-        const existedUser = await this.userRepository.exists({
-            where: {  username,   id: Not(id) } // لازم دي
-        });
-        if (existedUser) throw new ConflictException('Username already exists'); // Conflict مش NotFound
-        user.username = username;
-    }
+  const isStaff = [
+    UserRole.ADMIN,
+    UserRole.VERIFIER,
+  ].includes(requester.role as UserRole);
 
-    if (password) {
-        user.password = await this.hashPassword(password)
+  const isAdmin = requester.role === UserRole.ADMIN;
+
+  // تعديل البيانات مسموح لصاحب الحساب أو الإدارة
+  if (!isSelf && !isStaff) {
+    throw new ForbiddenException('غير مسموح بتعديل بيانات هذا المستخدم');
+  }
+
+  // تغيير الدور
+  if (role !== undefined) {
+    if (isSelf) {
+      throw new ForbiddenException('لا يمكنك تغيير دورك بنفسك');
     }
 
-    if (name) {
-        user.name = name;
+    if (!isAdmin) {
+      throw new ForbiddenException('تغيير الدور من صلاحية مدير النظام فقط');
     }
 
-    const saved = await this.userRepository.save(user);
-    const {password: _, ...result} = saved;
-    return result;
+    user.role = role;
+  }
+
+  // تغيير اسم المستخدم
+  if (username && username !== user.username) {
+    const usernameExists = await this.userRepository.exists({
+        where: { username, id: Not(id) },
+      });
+
+    if (usernameExists) {
+      throw new ConflictException('Username already exists');
+    }
+
+    user.username = username;
+  }
+
+  // تغيير كلمة المرور
+  if (password) {
+    user.password = await this.hashPassword(password);
+  }
+
+  // تغيير الاسم
+  if (name) {
+    user.name = name;
+  }
+
+  const savedUser = await this.userRepository.save(user);
+
+  const { password: _, ...result } = savedUser;
+
+  return result;
 }
     
     /**
