@@ -8,6 +8,7 @@ import { LoginDto } from "./dtos/login.dto";
 import { CACHE_MANAGER } from "@nestjs/cache-manager";
 import type { Cache } from 'cache-manager';
 
+
 @Injectable()
 export class AuthService {
 constructor(
@@ -55,16 +56,16 @@ const user = await this.usersService.findOneByUsername(username);
 if(!user) throw new UnauthorizedException('اسم المستخدم أو كلمة المرور غير صحيحة');
 
 
-const isPasswordValid = await bcrypt.compare(password, user.password);
+if (user.isActive === false) throw new UnauthorizedException('الحساب غير مفعل');
 
+const isPasswordValid = await bcrypt.compare(password, user.password);
 if(!isPasswordValid) throw new UnauthorizedException('اسم المستخدم أو كلمة المرور غير صحيحة');
 
 
 const payload = {
     sub: user.id ,
     username: user.username,
-    role: user.role,
-    classroomId: user.classroomId
+    role: user.role
 };
 
 const accessToken = await this.jwtService.signAsync(payload)
@@ -77,7 +78,8 @@ return {
         id: user.id,
         username: user.username,
         role: user.role,
-        classroomId: user.classroomId
+        classroomId: user.classroomId,
+        isActive: user.isActive
     }
 }
 }

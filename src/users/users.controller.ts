@@ -7,6 +7,7 @@ import { CurrentUser } from "./decorators/current-user.decorator";
 import { UserRole } from "../common/userRole.enum";
 import { Roles } from "./decorators/user-role.decorator";
 import type { JWTUserPayload } from "../common/types";
+import { FilterUserDto } from "./dtos/filter-user.dto";
 
 
 
@@ -22,8 +23,8 @@ public async searchStudents(@Query('name') name: string){
 
 @Get()
 @Roles(UserRole.ADMIN, UserRole.VERIFIER)
-public getAllUsers() {
-    return this.usersService.findAllUsers();
+public getAllUsers(@Query() query: FilterUserDto) {
+    return this.usersService.findAllUsers(query);
 }
 
 
@@ -49,6 +50,7 @@ public getUserById(
 
 
 @Patch(':id')
+@Roles(UserRole.ADMIN, UserRole.VERIFIER)
 public updateUser(
     @Param('id', new ParseUUIDPipe ()) id: string,
     @Body() payload: UpdateUserDto,
@@ -59,6 +61,7 @@ public updateUser(
 
 
 @Delete(':id')
+@Roles(UserRole.ADMIN, UserRole.VERIFIER)
 public deleteUser(
     @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentUser() payload:JWTUserPayload) {

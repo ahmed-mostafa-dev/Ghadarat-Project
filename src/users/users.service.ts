@@ -7,6 +7,7 @@ import { UpdateUserDto } from "./dtos/update-user.dto";
 import * as bcrypt from 'bcrypt';
 import { JWTUserPayload } from "../common/types";
 import { UserRole } from "../common/userRole.enum";
+import { FilterUserDto } from "./dtos/filter-user.dto";
 
 
 
@@ -24,8 +25,16 @@ export class UsersService {
         private readonly userRepository: Repository<User>,
     ) {}
 
-    public findAllUsers() : Promise<User[]> {
-        return this.userRepository.find();
+    public async findAllUsers(query: FilterUserDto) {
+        const {role, page=1, limit=10} = query;
+        const take = Math.min(limit, 50);
+        const [data, total] = await this.userRepository.findAndCount({
+            where: role ? {role} : {},
+            order: {createdAt: 'DESC'},
+            take,
+            skip: (page - 1) * take
+        })
+        return {data, meta : {total, page, limit: take, lastPage: Math.ceil(total / take)}};
     }
 
     /**
@@ -145,6 +154,8 @@ export class UsersService {
             throw new ForbiddenException('You are not allowed to delete this user');
             }
 
+        user.isActive = false;
+        await this.userRepository.save(user);
         await this.userRepository.softDelete(userId);
         return { message: 'User deleted successfully' };
 
@@ -205,7 +216,8 @@ export class UsersService {
             username: true,
             password: true,
             role: true,
-            classroomId: true
+            classroomId: true,
+            isActive: true
         } });
     }
 

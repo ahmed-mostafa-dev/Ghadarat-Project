@@ -18,7 +18,7 @@ import { AuthGuard } from "../common/guards/auth.guard";
                 return {
                     
                     secret: config.get<string>('JWT_SECRET'),
-                    signOptions: {expiresIn: config.get<any>('JWT_EXPIRES_IN')}
+                    signOptions: {expiresIn: config.get<any>('JWT_EXPIRES_IN') ?? '12h'}
                 }
             }
         }), 

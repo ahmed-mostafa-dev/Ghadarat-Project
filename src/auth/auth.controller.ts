@@ -15,8 +15,9 @@ export class AuthController {
     ) {}
 
 
-@Public()
+// @Public()
 @Post('register')
+@HttpCode(HttpStatus.CREATED)
 @Roles(UserRole.ADMIN, UserRole.VERIFIER)
 public register(@Body() body: RegisterDto) {
     return this.authService.register(body);

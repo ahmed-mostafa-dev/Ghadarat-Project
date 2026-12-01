@@ -6,6 +6,7 @@ export type JWTUserPayload = {
     id?:string;
     userType?: UserRole;
     username?:string;
+    classroomId?: string;
 }
 
 

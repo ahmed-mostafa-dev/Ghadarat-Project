@@ -3,7 +3,8 @@ import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
 import { IS_PUBLIC_KEY } from "../public.decorator";
 import { request } from "http";
-
+import { TokenExpiredError } from 'jsonwebtoken';
+import { JWTUserPayload } from "../types";
 
 
 @Injectable()
@@ -63,13 +64,26 @@ export class AuthGuard implements CanActivate {
     //     }
     // }
 
-    private async validateToken(token: string): Promise<any>{
-        try{
-           const payload = await this.jwtService.verifyAsync(token)
-           return payload;
-        }catch(error){
-             throw new UnauthorizedException('التوكن غير صالح');
-        }
+    private async validateToken(token: string): Promise<JWTUserPayload>{
+    try {
+      return await this.jwtService.verifyAsync<JWTUserPayload>(token, {
+        algorithms: ['HS256'],
+      });
+    } catch (error) {
+     if (error instanceof TokenExpiredError) {
+      throw new UnauthorizedException('انتهت الجلسة، سجل دخول تاني');
+     }
+     throw new UnauthorizedException('التوكن غير صالح');
+    }
+
+
+        // try{
+        //    const payload = await this.jwtService.verifyAsync(token)
+        //    return payload;
+        // }catch(error){
+        //      throw new UnauthorizedException('التوكن غير صالح');
+        // }
     }
     
 }
+
