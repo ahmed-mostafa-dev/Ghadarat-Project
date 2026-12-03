@@ -323,6 +323,12 @@ public async updateClassroom(id: string, body: UpdateClassroomDto) {
 
 public async deleteClassroom(id: string){
     const classroom = await this.getClassroomById(id);
+
+    const studentsCount  = await this.userRepository.count({ where: { classroomId: id } });
+    if (studentsCount  > 0) {
+        throw new BadRequestException('الفصل فيه طلبة، انقلهم الأول');
+    }
+
     const result = await this.classroomRepository.softRemove(classroom);
 
     await this.cacheManager.del(`/classroom/${id}`);
@@ -413,6 +419,11 @@ public async updateAcademicYear(id: string, body: UpdateAcademicYearDto) {
 
 public async deleteAcademicYear(id: string) {
   const academicYear = await this.getAcademicYearById(id);
+
+   const classroomsCount   = await this.classroomRepository.count({ where:  { academicYear: { id } } });
+    if (classroomsCount  > 0) {
+        throw new BadRequestException('السنة الدراسية فيها فصول، امسحها أو انقلها الأول');
+    }
   const result = await this.academicYearRepository.softRemove(academicYear);
 
 

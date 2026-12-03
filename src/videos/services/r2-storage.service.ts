@@ -14,7 +14,7 @@ const VIDEO_MIME_TYPES: Record<string, string> = {
     'video/webm': 'webm'
 };
 
-const MAX_VIDEO_SIZE = 50 * 1024 * 1024; // 50MB
+// const MAX_VIDEO_SIZE = 50 * 1024 * 1024; // 50MB
 
 @Injectable()
 export class R2StorageService {
@@ -87,4 +87,16 @@ export class R2StorageService {
     }
     return `videos/${uuidv4()}.${extensions}`;
     }
+
+
+
+// for only calling to cleanup service
+   public async deleteFile(fileKey: string) {
+  await this.s3Client.send(
+    new DeleteObjectCommand({
+      Bucket: this.bucketName,
+      Key: fileKey,
+    }),
+  );
+}
 }

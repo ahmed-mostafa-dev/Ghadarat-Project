@@ -12,7 +12,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { CacheModule } from '@nestjs/cache-manager';
 import { redisStore } from 'cache-manager-redis-yet';
 import { VideosModule } from './videos/videos.module';
-
+import { ScheduleModule } from '@nestjs/schedule';
 
 
 @Module({
@@ -20,6 +20,7 @@ import { VideosModule } from './videos/videos.module';
      AuthModule,
      AcademicsModule,
      VideosModule,
+     ScheduleModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true,
       ignoreEnvFile: process.env.NODE_ENV === 'production', 

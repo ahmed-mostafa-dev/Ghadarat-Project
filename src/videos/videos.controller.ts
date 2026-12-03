@@ -33,7 +33,7 @@ export class VideosController {
     }
 
     @UseGuards(AuthGuard)
-    @Roles(UserRole.STUDENT)
+    @Roles(UserRole.STUDENT, UserRole.ADMIN, UserRole.ASSESSOR, UserRole.VERIFIER)
     @Patch('confirm-upload')
     public async confirmUpload(
         @Body() body: ConfirmUploadDto,

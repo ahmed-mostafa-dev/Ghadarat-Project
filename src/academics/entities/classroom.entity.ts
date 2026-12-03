@@ -8,14 +8,13 @@ import { AcademicYear } from "./academic-year.entity";
 
 @Entity('classrooms')
 @Index(['academicYearId', 'gradeLevel', 'term', 'track','name'], {
-  unique: true,
   where: '"deletedAt" IS NULL',
 })
 export class Classroom {
 @PrimaryGeneratedColumn('uuid')
 id: string;
 
-@Column({ type: 'varchar', unique: true, length: 50 })
+@Column({ type: 'varchar', length: 50 })
 name: string;
 
 
