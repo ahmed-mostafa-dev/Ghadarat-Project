@@ -444,9 +444,15 @@ private async bumpClassroomsVersion(): Promise<void> {
 }
 
 
-private async bumpAcademicYearsVersion(): Promise<void> {
-  const currentVersion = (await this.cacheManager.get<number>('academic_year_version')) || 1;
-  await this.cacheManager.set('academic_year_version', currentVersion + 1);
+private async bumpAcademicYearsVersion(): Promise<number> {
+const newVersion = Date.now();
+await this.cacheManager.set('academic_year_version', newVersion);
+return newVersion;
+
+
+  // const currentVersion = (await this.cacheManager.get<number>('academic_year_version')) || 1;
+  // await this.cacheManager.set('academic_year_version', currentVersion + 1);
+  // return currentVersion + 1;
 }
 
 
