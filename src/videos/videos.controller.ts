@@ -93,6 +93,10 @@ export class VideosController {
     @Delete(':id')
     @Roles(UserRole.ASSESSOR, UserRole.VERIFIER, UserRole.ADMIN)
     public async deleteVideo(@Param('id', new ParseUUIDPipe()) videoId: string, @Req() req:any ) {
+        const roles = [UserRole.ADMIN, UserRole.VERIFIER, UserRole.ASSESSOR];
+        if(!roles.includes(req.user.role as UserRole)) {
+            throw new ForbiddenException('غير مسموح لك بحذف هذا الفيديو');
+        }
         return this.videosService.removeVideo(
             videoId,
             req.user.id,

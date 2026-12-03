@@ -341,15 +341,26 @@ const academicYearExists = await this.academicYearRepository.findOne({where: {na
 if(academicYearExists) throw new BadRequestException('Academic year already exists');
 const academicYear = this.academicYearRepository.create(body);
 const savedAcademicYear = await this.academicYearRepository.save(academicYear);
-await this.cacheManager.del('/academic-year');
-await this.cacheManager.set(`/academic-year/${savedAcademicYear.id}`, savedAcademicYear, 60 * 60 * 24 * 1000);
+
+const version = (await this.cacheManager.get<number>('academic_year_version')) || 0;
+const newVersion = version + 1;
+
+await this.cacheManager.set('academic_year_version', newVersion);
+
+await this.cacheManager.set(
+  `v${newVersion}/academic-year/${savedAcademicYear.id}`, 
+  savedAcademicYear, 
+  60 * 60 * 24 * 1000
+);
 return savedAcademicYear;
 }
 
 public async getAllAcademicYears(name?: string, startDate?: Date, endDate?: Date){
 const startStr = startDate ? new Date(startDate).toISOString() : '';
   const endStr = endDate ? new Date(endDate).toISOString() : '';
-  const cacheKey = `academic-year/${name || ''}/${startStr}/${endStr}`;
+
+  const version = (await this.cacheManager.get<number>('academic_year_version')) || 0;
+  const cacheKey = `v${version}/academic-year/${name || ''}/${startStr}/${endStr}`;
 
 
   const cachedData = await this.cacheManager.get<AcademicYear[]>(cacheKey);
@@ -371,7 +382,8 @@ const startStr = startDate ? new Date(startDate).toISOString() : '';
 
 
 public async getAcademicYearById(id: string){
-  const cacheKey = `/academic-year/${id}`;
+  const version = (await this.cacheManager.get<number>('academic_year_version')) || 0;
+  const cacheKey = `v${version}/academic-year/${id}`;
   const cachedData = await this.cacheManager.get<AcademicYear>(cacheKey);
   if (cachedData) return cachedData;
   
@@ -387,11 +399,15 @@ public async updateAcademicYear(id: string, body: UpdateAcademicYearDto) {
   Object.assign(academicYear, body);
   const updatedAcademicYear = await this.academicYearRepository.save(academicYear);
   
-  await this.cacheManager.del(`/academic-year/${id}`);
-
-  await this.cacheManager.set(`/academic-year/${id}`, updatedAcademicYear, 24 * 60 * 60 * 1000);
   
-  await this.bumpAcademicYearsVersion();
+  const newVersion = await this.bumpAcademicYearsVersion();
+
+  await this.cacheManager.set(
+    `v${newVersion}/academic-year/${id}`, 
+    updatedAcademicYear, 
+    24 * 60 * 60 * 1000
+  );
+  
   return updatedAcademicYear;
 }
 
@@ -399,7 +415,7 @@ public async deleteAcademicYear(id: string) {
   const academicYear = await this.getAcademicYearById(id);
   const result = await this.academicYearRepository.softRemove(academicYear);
 
-  await this.cacheManager.del(`/academic-year/${id}`);
+
 
   await this.bumpAcademicYearsVersion();
 
@@ -418,8 +434,8 @@ private async bumpClassroomsVersion(): Promise<void> {
 
 
 private async bumpAcademicYearsVersion(): Promise<void> {
-  const currentVersion = (await this.cacheManager.get<number>('academic_years_version')) || 1;
-  await this.cacheManager.set('academic_years_version', currentVersion + 1);
+  const currentVersion = (await this.cacheManager.get<number>('academic_year_version')) || 1;
+  await this.cacheManager.set('academic_year_version', currentVersion + 1);
 }
 
 

@@ -33,7 +33,7 @@ export class AuthGuard implements CanActivate {
         request['user'] = {
             ...payload,
             id: payload.sub,
-            classroomId: payload.classroomId,
+            // classroomId: payload.classroomId,
         }
         return true
     }
